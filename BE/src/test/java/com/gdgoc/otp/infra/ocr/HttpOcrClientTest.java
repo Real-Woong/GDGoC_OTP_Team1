@@ -99,6 +99,39 @@ class HttpOcrClientTest {
     }
 
     @Test
+    void 입사일_후보와_회사명을_받는다() {
+        String json = """
+                {"request_id": "r1", "pay_period": "2026-10",
+                 "company_name": {"value": "샘플물산"},
+                 "join_date": {"value": "2024-03-18", "source_text": "2024-03-18", "confidence": 0.99, "status": "needs_review"},
+                 "fields": {}, "unmapped_items": []}
+                """;
+        server.expect(requestTo(BASE_URL + "/payslip/extract"))
+                .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
+
+        OcrResult result = client.extract(pdf(null, null));
+
+        assertThat(result.companyName()).isEqualTo("샘플물산");
+        assertThat(result.joinDate()).isEqualTo("2024-03-18");
+    }
+
+    @Test
+    void 회사명이_문자열이어도_받고_입사일이_잘못되면_버린다() {
+        String json = """
+                {"request_id": "r1", "pay_period": "2026-10", "company_name": "  가나다소프트(주) ",
+                 "join_date": {"value": "2024-13-40", "status": "needs_review"},
+                 "fields": {}, "unmapped_items": []}
+                """;
+        server.expect(requestTo(BASE_URL + "/payslip/extract"))
+                .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
+
+        OcrResult result = client.extract(pdf(null, null));
+
+        assertThat(result.companyName()).isEqualTo("가나다소프트(주)");
+        assertThat(result.joinDate()).isNull();
+    }
+
+    @Test
     void 파일_비밀번호_연도를_multipart로_보낸다() {
         server.expect(requestTo(BASE_URL + "/payslip/extract"))
                 .andExpect(content().multipartDataContains(Map.of(

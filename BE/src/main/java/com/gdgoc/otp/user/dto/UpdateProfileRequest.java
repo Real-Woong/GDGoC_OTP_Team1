@@ -12,7 +12,7 @@ import java.time.LocalDate;
  * <p>요청 예시:</p>
  * <pre>
  * PUT /api/users/me/profile
- * { "birthYear": 2001, "joinedOn": "2026-03-02", "isSmeEmployee": true }
+ * { "birthYear": 2001, "joinedOn": "2026-03-02", "isSmeEmployee": true, "militaryServiceMonths": 18 }
  * </pre>
  *
  * <p>검증 어노테이션(@Min 등)은 컨트롤러에서 {@code @Valid}를 붙여야 동작한다.
@@ -29,6 +29,10 @@ public record UpdateProfileRequest(
         @PastOrPresent(message = "입사일은 오늘 이전이어야 합니다.")
         LocalDate joinedOn,
 
-        Boolean isSmeEmployee
+        Boolean isSmeEmployee,
+
+        @Min(value = 0, message = "병역 기간이 올바르지 않습니다.")
+        @Max(value = 240, message = "병역 기간이 올바르지 않습니다.")
+        Integer militaryServiceMonths
 ) {
 }

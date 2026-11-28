@@ -69,7 +69,8 @@ public class UserService {
     @Transactional
     public UserResponse updateProfile(Long userId, UpdateProfileRequest request) {
         User user = getUser(userId);
-        user.updateProfile(request.birthYear(), request.joinedOn(), request.isSmeEmployee());
+        user.updateProfile(request.birthYear(), request.joinedOn(), request.isSmeEmployee(),
+                request.militaryServiceMonths());
         return UserResponse.from(user);
     }
 

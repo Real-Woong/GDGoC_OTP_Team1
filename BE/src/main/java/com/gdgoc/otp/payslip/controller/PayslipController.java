@@ -100,6 +100,13 @@ public class PayslipController {
         return payslipService.getMyPayslip(loginUser.id(), payslipId);
     }
 
+    @PatchMapping("/{payslipId}/pay-period")
+    public PayslipDetailResponse changePayPeriod(@CurrentUser LoginUser loginUser,
+                                                 @PathVariable Long payslipId,
+                                                 @Valid @RequestBody com.gdgoc.otp.payslip.dto.ChangePayPeriodRequest request) {
+        return payslipService.changePayPeriod(loginUser.id(), payslipId, request.payPeriod());
+    }
+
     @PatchMapping("/{payslipId}/fields")
     public PayslipDetailResponse confirmFields(@CurrentUser LoginUser loginUser,
                                                @PathVariable Long payslipId,

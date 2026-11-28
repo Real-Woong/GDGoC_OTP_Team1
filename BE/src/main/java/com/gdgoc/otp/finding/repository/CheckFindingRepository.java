@@ -2,6 +2,8 @@ package com.gdgoc.otp.finding.repository;
 
 import com.gdgoc.otp.finding.domain.CheckFinding;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -16,4 +18,11 @@ public interface CheckFindingRepository extends JpaRepository<CheckFinding, Long
 
     /** 명세서 하나의 점검 결과 전체. 만든 순서대로. */
     List<CheckFinding> findByPayslip_IdOrderByIdAsc(Long payslipId);
+
+    /** 명세서의 마지막 점검 회차 번호. 점검한 적 없으면 0. */
+    @Query("select coalesce(max(f.runNo), 0) from CheckFinding f where f.payslip.id = :payslipId")
+    int findLatestRunNo(@Param("payslipId") Long payslipId);
+
+    /** 특정 회차의 점검 결과. 만든 순서대로. */
+    List<CheckFinding> findByPayslip_IdAndRunNoOrderByIdAsc(Long payslipId, int runNo);
 }

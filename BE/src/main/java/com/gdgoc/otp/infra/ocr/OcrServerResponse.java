@@ -1,5 +1,6 @@
 package com.gdgoc.otp.infra.ocr;
 
+import tools.jackson.databind.JsonNode;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -19,17 +20,25 @@ import java.util.Map;
  * {@code @JsonIgnoreProperties(ignoreUnknown = true)}: 우리가 안 쓰는 키(hints, unmatched_amounts 등)나
  * OCR 서버가 나중에 추가하는 키가 있어도 에러 없이 무시한다.</p>
  *
- * <p>지금 BE가 쓰지 않는 정보: join_date(입사일 후보), hints(첫 달 일할계산 안내 등), unmatched_amounts.
+ * <p>지금 BE가 쓰지 않는 정보: hints(첫 달 일할계산 안내 등), unmatched_amounts.
+ * company_name은 OCR 서버가 아직 주지 않는다. 문자열 또는 {"value": ...} 객체로 오면 받는다.
  * 확인 화면에서 쓰기로 정하면 여기에 추가한다.</p>
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 record OcrServerResponse(
         @JsonProperty("request_id") String requestId,
         @JsonProperty("pay_period") String payPeriod,
+        @JsonProperty("company_name") JsonNode companyName,
+        @JsonProperty("join_date") JoinDate joinDate,
         Map<String, FieldValue> fields,
         @JsonProperty("unmapped_items") List<UnmappedItem> unmappedItems,
         Validation validation
 ) {
+
+    /** 입사일 후보. value: "YYYY-MM-DD" 또는 null. 찾아도 항상 사용자 확인이 필요하다. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record JoinDate(String value, String status, Double confidence) {
+    }
 
     /** 표준 필드 하나. status: ok | needs_review | missing */
     @JsonIgnoreProperties(ignoreUnknown = true)

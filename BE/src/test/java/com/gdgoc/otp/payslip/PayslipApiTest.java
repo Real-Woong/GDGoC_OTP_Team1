@@ -120,4 +120,21 @@ class PayslipApiTest extends ApiTestSupport {
                         "/api/payslips/{id}/fields", payslipId))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void 귀속월을_고친다() throws Exception {
+        mockMvc.perform(patchJsonAs("chulsoo", "{\"payPeriod\":\"2026-10\"}", "/api/payslips/{id}/pay-period", payslipId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.payPeriod").value("2026-10"));
+        mockMvc.perform(getAs("chulsoo", "/api/payslips/{id}", payslipId))
+                .andExpect(jsonPath("$.payPeriod").value("2026-10"));
+    }
+
+    @Test
+    void 귀속월_형식이_틀리면_400_남의_명세서는_404() throws Exception {
+        mockMvc.perform(patchJsonAs("chulsoo", "{\"payPeriod\":\"2026-13\"}", "/api/payslips/{id}/pay-period", payslipId))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(patchJsonAs("younghee", "{\"payPeriod\":\"2026-10\"}", "/api/payslips/{id}/pay-period", payslipId))
+                .andExpect(status().isNotFound());
+    }
 }

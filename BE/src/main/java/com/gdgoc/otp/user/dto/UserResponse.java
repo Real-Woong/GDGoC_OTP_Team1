@@ -21,6 +21,7 @@ public record UserResponse(
         Integer birthYear,
         LocalDate joinedOn,
         Boolean isSmeEmployee,
+        Integer militaryServiceMonths,
         String termsVersion,
         Instant consentedAt,
         boolean hasConsented
@@ -32,6 +33,7 @@ public record UserResponse(
                 user.getBirthYear(),
                 user.getJoinedOn(),
                 user.getIsSmeEmployee(),
+                user.getMilitaryServiceMonths(),
                 user.getTermsVersion(),
                 user.getConsentedAt(),
                 user.hasConsented()

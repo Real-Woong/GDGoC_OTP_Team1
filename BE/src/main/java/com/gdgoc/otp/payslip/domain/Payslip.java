@@ -20,6 +20,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -101,6 +102,10 @@ public class Payslip extends BaseTimeEntity {
     @OneToMany(mappedBy = "payslip", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PayslipField> fields = new ArrayList<>();
 
+    /** OCR이 명세서에서 찾은 입사일 후보. 사용자 확인 전 값이라 User.joinedOn과 따로 둔다. */
+    @Column(name = "join_date")
+    private LocalDate joinDate;
+
     /**
      * 새 명세서를 만든다. OCR 결과를 받은 뒤 호출한다.
      * 필드는 {@link #addField}로 하나씩 붙인다.
@@ -115,6 +120,16 @@ public class Payslip extends BaseTimeEntity {
         payslip.unmappedItems = unmappedItems == null ? new ArrayList<>() : new ArrayList<>(unmappedItems);
         payslip.warnings = warnings == null ? new ArrayList<>() : new ArrayList<>(warnings);
         return payslip;
+    }
+
+    /** OCR이 찾은 입사일 후보를 기록한다. */
+    public void recordJoinDate(LocalDate joinDate) {
+        this.joinDate = joinDate;
+    }
+
+    /** 귀속월을 바꾼다. 사용자가 확인 화면에서 고칠 때 쓴다. 형식 검사는 요청 DTO가 한다. */
+    public void changePayPeriod(String payPeriod) {
+        this.payPeriod = payPeriod;
     }
 
     /**

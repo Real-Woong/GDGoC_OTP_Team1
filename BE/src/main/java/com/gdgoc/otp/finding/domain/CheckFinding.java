@@ -88,13 +88,23 @@ public class CheckFinding {
     @Column(name = "is_estimate", nullable = false)
     private boolean isEstimate = true;
 
+    /** 점검 회차. 같은 명세서를 다시 점검할 때마다 1씩 늘어난다. */
+    @Column(name = "run_no", nullable = false)
+    private int runNo = 1;
+
     /**
      * 점검 결과를 만든다. 규칙 엔진에서만 호출한다.
      * isEstimate는 인자로 받지 않는다. 실수로 확정 결과처럼 만드는 일을 막기 위해서다.
      */
     public static CheckFinding create(Payslip payslip, TaxRuleVersion taxRuleVersion,
                                       String ruleCode, Severity severity, String message) {
+        return create(payslip, taxRuleVersion, ruleCode, severity, message, 1);
+    }
+
+    public static CheckFinding create(Payslip payslip, TaxRuleVersion taxRuleVersion,
+                                      String ruleCode, Severity severity, String message, int runNo) {
         CheckFinding finding = new CheckFinding();
+        finding.runNo = runNo;
         finding.payslip = payslip;
         finding.taxRuleVersion = taxRuleVersion;
         finding.ruleCode = ruleCode;

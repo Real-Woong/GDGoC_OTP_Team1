@@ -25,6 +25,7 @@ import java.util.Optional;
  * @param fields         확인된 필드 금액(원)
  * @param ruleParameters TaxRuleVersion.parameters. 값이 null이면 "아직 검증된 수치 없음"
  * @param today          오늘(한국 날짜)
+ * @param militaryServiceMonths 병역 이행 기간(개월, 모르면 null)
  */
 public record CheckContext(
         String payPeriod,
@@ -33,8 +34,15 @@ public record CheckContext(
         Boolean isSmeEmployee,
         Map<PayslipFieldKey, Integer> fields,
         Map<String, Object> ruleParameters,
-        LocalDate today
+        LocalDate today,
+        Integer militaryServiceMonths
 ) {
+    /** 병역 기간 없이 만드는 이전 형태(테스트 편의). */
+    public CheckContext(String payPeriod, Integer birthYear, LocalDate joinedOn, Boolean isSmeEmployee,
+                        Map<PayslipFieldKey, Integer> fields, Map<String, Object> ruleParameters, LocalDate today) {
+        this(payPeriod, birthYear, joinedOn, isSmeEmployee, fields, ruleParameters, today, null);
+    }
+
     /**
      * 컴팩트 생성자: record 생성 시 값을 검사·가공하는 곳.
      * 밖에서 넘긴 맵을 복사해 두어, 원본이 나중에 바뀌어도 이 객체는 영향받지 않게 한다.

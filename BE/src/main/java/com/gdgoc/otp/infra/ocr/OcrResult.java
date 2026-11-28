@@ -17,6 +17,7 @@ import java.util.List;
  * @param warnings      OCR이 직접 남긴 경고(합계 불일치, 요율 이상 등). 명세서 확인 화면에 그대로 보여 준다
  * @param validated     OCR이 합계·실수령액 검증을 직접 했는지. true면 BE는 같은 검증을 다시 하지 않는다
  *                      (같은 문제가 경고로 두 번 나오지 않도록). 가짜 OCR처럼 검증하지 않는 구현은 false
+ * @param joinDate      명세서에서 찾은 입사일 후보 "YYYY-MM-DD". 못 찾았으면 null. 사용자 확인 전 값이다
  */
 public record OcrResult(
         String payPeriod,
@@ -24,8 +25,15 @@ public record OcrResult(
         List<Field> fields,
         List<Unmapped> unmappedItems,
         List<Warning> warnings,
-        boolean validated
+        boolean validated,
+        String joinDate
 ) {
+    /** 입사일 후보 없이 만들 때. */
+    public OcrResult(String payPeriod, String companyName, List<Field> fields, List<Unmapped> unmappedItems,
+                     List<Warning> warnings, boolean validated) {
+        this(payPeriod, companyName, fields, unmappedItems, warnings, validated, null);
+    }
+
     public OcrResult {
         fields = fields == null ? List.of() : List.copyOf(fields);
         unmappedItems = unmappedItems == null ? List.of() : List.copyOf(unmappedItems);

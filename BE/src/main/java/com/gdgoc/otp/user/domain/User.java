@@ -67,6 +67,10 @@ public class User extends BaseTimeEntity {
     @Column(name = "is_sme_employee")
     private Boolean isSmeEmployee;
 
+    /** 병역 이행 기간(개월). 중소기업 감면의 청년 나이 계산에서 최대 6년까지 뺀다. 모르면 null. */
+    @Column(name = "military_service_months")
+    private Integer militaryServiceMonths;
+
     // ── 약관 동의 ──
     // 데모용 단순화: 마지막 동의 한 건만 저장한다(철회·재동의 이력 없음).
 
@@ -93,10 +97,17 @@ public class User extends BaseTimeEntity {
      * 점검용 개인 입력값을 한 번에 바꾼다. 화면의 "내 정보" 저장 버튼에 해당한다.
      * 모르는 값은 null로 넘긴다.
      */
-    public void updateProfile(Integer birthYear, LocalDate joinedOn, Boolean isSmeEmployee) {
+    public void updateProfile(Integer birthYear, LocalDate joinedOn, Boolean isSmeEmployee,
+                              Integer militaryServiceMonths) {
         this.birthYear = birthYear;
         this.joinedOn = joinedOn;
         this.isSmeEmployee = isSmeEmployee;
+        this.militaryServiceMonths = militaryServiceMonths;
+    }
+
+    /** 병역 기간 없이 바꾸는 이전 형태. 병역 기간은 null(모름)이 된다. */
+    public void updateProfile(Integer birthYear, LocalDate joinedOn, Boolean isSmeEmployee) {
+        updateProfile(birthYear, joinedOn, isSmeEmployee, null);
     }
 
     /**

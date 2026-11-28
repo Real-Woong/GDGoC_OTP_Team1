@@ -82,6 +82,9 @@ public class PayslipAssembler {
         }
 
         Payslip payslip = Payslip.create(user, payPeriod, ocr.companyName(), unmapped, warnings);
+        if (ocr.joinDate() != null) {
+            payslip.recordJoinDate(java.time.LocalDate.parse(ocr.joinDate()));
+        }
         fields.values().forEach(payslip::addField);
         return payslip;
     }

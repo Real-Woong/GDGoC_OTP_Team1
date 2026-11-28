@@ -97,6 +97,17 @@ public class PayslipService {
     }
 
     /**
+     * 귀속월을 바꾼다. 점검 규칙 연도·국민연금 기준·감면 기간이 귀속월로 정해지므로, 바꾼 뒤에는 다시 점검해야 한다.
+     * 같은 귀속월 명세서가 이미 있어도 막지 않는다(업로드 때와 같은 정책).
+     */
+    @Transactional
+    public PayslipDetailResponse changePayPeriod(Long userId, Long payslipId, String payPeriod) {
+        Payslip payslip = getOwnedPayslip(userId, payslipId);
+        payslip.changePayPeriod(payPeriod);
+        return PayslipDetailResponse.from(payslip);
+    }
+
+    /**
      * 필드를 확인(및 수정)한다.
      *
      * <p>요청 전체를 먼저 검사한 뒤에 변경한다. 중간에 잘못된 항목이 있으면 아무것도 바꾸지 않는다.

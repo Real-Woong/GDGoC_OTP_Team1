@@ -5,6 +5,7 @@ import com.gdgoc.otp.payslip.domain.PayslipWarning;
 import com.gdgoc.otp.payslip.domain.UnmappedItem;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 
@@ -20,6 +21,7 @@ public record PayslipDetailResponse(
         Long id,
         String payPeriod,
         String companyName,
+        LocalDate joinDate,
         Instant createdAt,
         List<PayslipFieldResponse> fields,
         List<UnmappedItem> unmappedItems,
@@ -36,6 +38,7 @@ public record PayslipDetailResponse(
                 payslip.getId(),
                 payslip.getPayPeriod(),
                 payslip.getCompanyName(),
+                payslip.getJoinDate(),
                 payslip.getCreatedAt(),
                 fields,
                 List.copyOf(payslip.getUnmappedItems()),

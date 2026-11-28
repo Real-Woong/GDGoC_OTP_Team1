@@ -24,6 +24,8 @@ import {
   FileText,
   ChevronRight,
   CircleCheck,
+  ListChecks,
+  UserRound,
 } from "lucide-react";
 import {
   api,
@@ -38,6 +40,7 @@ import {
 import { Hero, Loading, Problem } from "./ui";
 import { Upload } from "./upload";
 import { Slip } from "./slip";
+import { Profile, Tasks } from "./check";
 import "./style.css";
 
 function Consent({ next }: { next: string }) {
@@ -174,7 +177,7 @@ function App() {
   const agree = me.data?.hasConsented;
   const next =
     typeof state?.from === "string" &&
-    /^\/(upload|payslips(?:\/\d+(?:\/review)?)?)$/.test(state.from)
+    /^\/(upload|tasks|me|payslips(?:\/\d+(?:\/review)?)?)$/.test(state.from)
       ? state.from
       : "/upload";
   useEffect(() => {
@@ -209,6 +212,8 @@ function App() {
         <Route path="/payslips" element={<List />} />
         <Route path="/payslips/:id" element={<Slip review={false} />} />
         <Route path="/payslips/:id/review" element={<Slip review />} />
+        <Route path="/tasks" element={<Tasks />} />
+        <Route path="/me" element={<Profile />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
@@ -238,6 +243,18 @@ function App() {
               >
                 <FilePlus2 />
                 업로드
+              </Link>
+              <Link
+                aria-current={pathname === "/tasks" ? "page" : undefined}
+                to="/tasks"
+              >
+                <ListChecks />할 일
+              </Link>
+              <Link
+                aria-current={pathname === "/me" ? "page" : undefined}
+                to="/me"
+              >
+                <UserRound />내 정보
               </Link>
             </nav>
           )}

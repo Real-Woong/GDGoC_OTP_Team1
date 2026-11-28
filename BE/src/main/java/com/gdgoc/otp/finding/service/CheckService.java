@@ -102,11 +102,12 @@ public class CheckService {
         List<RuleResult> results = ruleEngine.run(context);
 
         // 5~6. 저장과 할 일 발급
+        int runNo = checkFindingRepository.findLatestRunNo(payslip.getId()) + 1;
         List<FindingResponse> findings = new ArrayList<>();
         List<UserTaskResponse> createdTasks = new ArrayList<>();
         for (RuleResult result : results) {
             CheckFinding finding = checkFindingRepository.save(
-                    CheckFinding.create(payslip, rule, result.ruleCode(), result.severity(), result.message()));
+                    CheckFinding.create(payslip, rule, result.ruleCode(), result.severity(), result.message(), runNo));
             findings.add(FindingResponse.from(finding));
 
             if (result.taskTemplateKey() != null) {
@@ -119,12 +120,13 @@ public class CheckService {
     }
 
     /**
-     * 명세서의 점검 결과 이력(오래된 것부터). 다시 점검할 때마다 결과가 쌓인다.
-     * 한계: "가장 최근 점검 회차만" 골라 주지 못한다. 필요하면 점검 회차(CheckRun) 테이블을 추가한다.
+     * 명세서의 마지막 점검 회차 결과(만든 순서대로). 다시 점검하면 이전 회차는 이력으로만 남고 여기에는 안 나온다.
+     * 점검한 적 없으면 빈 리스트.
      */
     public List<FindingResponse> getFindings(Long userId, Long payslipId) {
         payslipService.getOwnedPayslip(userId, payslipId); // 소유권 확인(남의 것이면 404)
-        return checkFindingRepository.findByPayslip_IdOrderByIdAsc(payslipId).stream()
+        int runNo = checkFindingRepository.findLatestRunNo(payslipId);
+        return checkFindingRepository.findByPayslip_IdAndRunNoOrderByIdAsc(payslipId, runNo).stream()
                 .map(FindingResponse::from)
                 .toList();
     }
@@ -136,7 +138,7 @@ public class CheckService {
             fields.put(field.getKey(), field.getValue());
         }
         return new CheckContext(payslip.getPayPeriod(), user.getBirthYear(), user.getJoinedOn(),
-                user.getIsSmeEmployee(), fields, rule.getParameters(), today);
+                user.getIsSmeEmployee(), fields, rule.getParameters(), today, user.getMilitaryServiceMonths());
     }
 
     /**

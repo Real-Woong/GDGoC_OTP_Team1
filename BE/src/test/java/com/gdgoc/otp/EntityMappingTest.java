@@ -53,7 +53,7 @@ class EntityMappingTest extends IntegrationTestSupport {
 
         List<TaskTemplate> templates = em.createQuery("select t from TaskTemplate t", TaskTemplate.class).getResultList();
         assertThat(templates).extracting(TaskTemplate::getKey)
-                .containsExactlyInAnyOrder("sme-reduction-application", "dependent-registration");
+                .containsExactlyInAnyOrder("sme-reduction-application", "dependent-registration", "prior-income-receipt");
     }
 
     @Test

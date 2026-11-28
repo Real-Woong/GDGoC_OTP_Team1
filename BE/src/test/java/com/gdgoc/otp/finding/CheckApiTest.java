@@ -27,6 +27,7 @@ class CheckApiTest extends ApiTestSupport {
     @Autowired UserRepository userRepository;
     @Autowired PayslipRepository payslipRepository;
     @Autowired UserTaskRepository userTaskRepository;
+    @Autowired com.gdgoc.otp.finding.repository.CheckFindingRepository checkFindingRepository;
 
     User chulsoo;
     Long payslipId;
@@ -70,18 +71,20 @@ class CheckApiTest extends ApiTestSupport {
 
         mockMvc.perform(post("/api/payslips/{id}/check", payslipId).header("X-User-Subject", "chulsoo"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.ruleVersion").value("2026-demo-v1"))
+                // V4의 2026-v1 규칙(같은 연도 최신 버전)이 쓰인다
+                .andExpect(jsonPath("$.ruleVersion").value("2026-v1"))
                 .andExpect(jsonPath("$.ruleStatus").value("DRAFT"))
-                // 실수령액 불일치(WARNING), 식대 안내(INFO), 감면 안내(WARNING)
+                // 실수령액 불일치(WARNING), 감면 안내(WARNING), 중도 입사 안내(INFO).
+                // 식대 20만 원은 한도(20만 원) 이내라 안내가 없다.
                 .andExpect(jsonPath("$.findings[?(@.ruleCode == 'NET_PAY_MISMATCH')]").exists())
-                .andExpect(jsonPath("$.findings[?(@.ruleCode == 'MEAL_ALLOWANCE_NON_TAXABLE')]").exists())
+                .andExpect(jsonPath("$.findings[?(@.ruleCode == 'MEAL_ALLOWANCE_NON_TAXABLE')]").doesNotExist())
                 .andExpect(jsonPath("$.findings[?(@.ruleCode == 'SME_EMPLOYEE_TAX_REDUCTION')]").exists())
+                .andExpect(jsonPath("$.findings[?(@.ruleCode == 'MID_YEAR_JOIN_PRIOR_INCOME')]").exists())
                 .andExpect(jsonPath("$.findings[0].isEstimate").value(true))
-                .andExpect(jsonPath("$.createdTasks.length()").value(1))
-                .andExpect(jsonPath("$.createdTasks[0].templateKey").value("sme-reduction-application"))
-                .andExpect(jsonPath("$.createdTasks[0].findingId").isNumber())
-                // 시드의 기한 규칙이 TODO(미검증)라 기한은 비어 있다
-                .andExpect(jsonPath("$.createdTasks[0].dueOn").isEmpty());
+                .andExpect(jsonPath("$.createdTasks.length()").value(2))
+                .andExpect(jsonPath("$.createdTasks[?(@.templateKey == 'sme-reduction-application')].findingId").isNotEmpty())
+                // 감면 신청 기한: 입사(2026-03-02) 다음 달 말일
+                .andExpect(jsonPath("$.createdTasks[?(@.templateKey == 'sme-reduction-application')].dueOn").value("2026-04-30"));
     }
 
     @Test
@@ -90,16 +93,34 @@ class CheckApiTest extends ApiTestSupport {
         setSme(true);
 
         mockMvc.perform(post("/api/payslips/{id}/check", payslipId).header("X-User-Subject", "chulsoo"))
-                .andExpect(jsonPath("$.createdTasks.length()").value(1));
+                .andExpect(jsonPath("$.createdTasks.length()").value(2));
         mockMvc.perform(post("/api/payslips/{id}/check", payslipId).header("X-User-Subject", "chulsoo"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.createdTasks.length()").value(0));
 
-        assertThat(userTaskRepository.findByUser_IdOrderByDueOnAscIdAsc(chulsoo.getId())).hasSize(1);
-        // 결과 이력은 두 번치가 쌓인다
+        assertThat(userTaskRepository.findByUser_IdOrderByDueOnAscIdAsc(chulsoo.getId())).hasSize(2);
+        // 이력은 두 회차가 쌓이지만, 조회는 마지막 회차(3건)만 돌려준다
+        assertThat(checkFindingRepository.findByPayslip_IdOrderByIdAsc(payslipId)).hasSize(6);
         mockMvc.perform(getAs("chulsoo", "/api/payslips/{id}/findings", payslipId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(6));
+                .andExpect(jsonPath("$.length()").value(3));
+    }
+
+    @Test
+    void 고친_뒤_다시_점검하면_지난_경고는_조회되지_않는다() throws Exception {
+        confirmAll();
+        mockMvc.perform(post("/api/payslips/{id}/check", payslipId).header("X-User-Subject", "chulsoo"))
+                .andExpect(jsonPath("$.findings[?(@.ruleCode == 'NET_PAY_MISMATCH')]").exists());
+
+        // 실수령액을 맞게 고친다: 2,500,000 − 300,000 = 2,200,000
+        payslipRepository.findById(payslipId).orElseThrow().getFields().stream()
+                .filter(field -> field.getKey() == PayslipFieldKey.NET_PAY)
+                .forEach(field -> field.confirm(2_200_000));
+        mockMvc.perform(post("/api/payslips/{id}/check", payslipId).header("X-User-Subject", "chulsoo"))
+                .andExpect(jsonPath("$.findings[?(@.ruleCode == 'NET_PAY_MISMATCH')]").doesNotExist());
+
+        mockMvc.perform(getAs("chulsoo", "/api/payslips/{id}/findings", payslipId))
+                .andExpect(jsonPath("$[?(@.ruleCode == 'NET_PAY_MISMATCH')]").doesNotExist());
     }
 
     @Test

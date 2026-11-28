@@ -15,6 +15,7 @@ import {
   type Key,
 } from "./api";
 import { Hero, Loading, Problem } from "./ui";
+import { CheckPanel } from "./check";
 
 function Extras({ d }: { d: Detail }) {
   return (
@@ -86,6 +87,7 @@ function Details({ d }: { d: Detail }) {
         ))}
       </div>
       <Extras d={d} />
+      {d.fullyConfirmed && <CheckPanel id={d.id} joinDate={d.joinDate} />}
       <div className="actions">
         <Link className="primary" to={"/payslips/" + d.id + "/review"}>
           <Pencil size={16} />
@@ -112,6 +114,7 @@ function Editor({ d }: { d: Detail }) {
       ]),
     ),
   );
+  const [period, setPeriod] = useState(d.payPeriod);
   const [focus, setFocus] = useState<Key | null>(null);
   const [attempt, setAttempt] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -129,13 +132,18 @@ function Editor({ d }: { d: Detail }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
   const save = useMutation({
-    mutationFn: () =>
-      api<Detail>("payslips/" + d.id + "/fields", "PATCH", {
+    mutationFn: async () => {
+      if (period !== d.payPeriod)
+        await api<Detail>("payslips/" + d.id + "/pay-period", "PATCH", {
+          payPeriod: period,
+        });
+      return api<Detail>("payslips/" + d.id + "/fields", "PATCH", {
         fields: d.fields.map((f) => ({
           key: f.key,
           value: draft[f.key] === null ? null : Number(draft[f.key]),
         })),
-      }),
+      });
+    },
     onSuccess: (updated) => {
       remember(updated);
       saved.current = updated.fullyConfirmed;
@@ -184,6 +192,20 @@ function Editor({ d }: { d: Detail }) {
         }}
       >
         <fieldset disabled={save.isPending}>
+          <section className="card period">
+            <label htmlFor="pay-period">귀속월</label>
+            <input
+              id="pay-period"
+              type="month"
+              required
+              value={period}
+              onChange={(e) => {
+                setDirty(true);
+                setPeriod(e.target.value);
+              }}
+            />
+            <small>명세서에 적힌 귀속(근무)월과 다르면 고쳐 주세요.</small>
+          </section>
           <div className="columns">
             {groups.map((g) => (
               <section className="card" key={g.title}>

@@ -190,9 +190,34 @@ public class HttpOcrClient implements OcrClient {
             }
         }
 
-        // OCR 서버는 회사명을 주지 않는다.
         // validation이 있으면 OCR이 합계·실수령액 검증을 이미 했으므로 BE는 다시 검증하지 않는다.
         boolean validated = response.validation() != null;
-        return new OcrResult(response.payPeriod(), null, fields, unmapped, warnings, validated);
+        return new OcrResult(response.payPeriod(), companyName(response), fields, unmapped, warnings, validated,
+                joinDate(response));
+    }
+
+    /** 회사명: 문자열 또는 {"value": "..."} 객체 모두 받는다. 비었거나 너무 길면 null. */
+    static String companyName(OcrServerResponse response) {
+        var node = response.companyName();
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        String text = node.isString() ? node.asString() : node.path("value").asString(null);
+        if (text == null || text.isBlank() || text.length() > 255) {
+            return null;
+        }
+        return text.strip();
+    }
+
+    /** 입사일 후보: "YYYY-MM-DD" 형식이고 실제 날짜일 때만. */
+    static String joinDate(OcrServerResponse response) {
+        if (response.joinDate() == null || response.joinDate().value() == null) {
+            return null;
+        }
+        try {
+            return java.time.LocalDate.parse(response.joinDate().value()).toString();
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
     }
 }
