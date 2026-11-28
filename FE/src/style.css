@@ -659,3 +659,18 @@ footer {
 .period small {
   color: #5b6b82;
 }
+.suggest {
+  justify-self: start;
+  margin: 2px 0;
+  padding: 6px 10px;
+  border: 1px dashed #497ee2;
+  border-radius: 8px;
+  background: #e7f1fb;
+  color: #1f4fa8;
+  font-size: 0.85rem;
+}
+.form-label small {
+  display: block;
+  font-weight: 400;
+  color: #5b6b82;
+}

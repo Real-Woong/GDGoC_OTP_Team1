@@ -101,6 +101,34 @@ function Details({ d }: { d: Detail }) {
   );
 }
 type Draft = Record<string, string | null>;
+// 표준 외 항목 이름에 이 낱말이 있으면 해당 칸 후보로 제안한다. (OCR이 못 맞춘 항목을 사용자가 옮기도록 돕는 장치)
+// exclude: 이 낱말이 있으면 후보에서 뺀다. 예) "지방소득세"는 소득세 칸 후보가 아니다.
+const hints: Partial<Record<Key, { words: string[]; exclude?: string[] }>> = {
+  base_salary: { words: ["기본급", "기본급여", "기본"] },
+  meal_allowance: { words: ["식대", "중식", "식비"] },
+  car_allowance: { words: ["자가운전", "차량", "운전"] },
+  overtime_pay: { words: ["연장", "야간", "시간외", "초과", "휴일"] },
+  bonus: { words: ["상여", "성과", "보너스", "인센티브"] },
+  national_pension: { words: ["국민연금", "연금"], exclude: ["퇴직"] },
+  health_insurance: { words: ["건강보험", "건강"], exclude: ["요양"] },
+  long_term_care: { words: ["장기요양", "요양"] },
+  employment_insurance: { words: ["고용보험", "고용"] },
+  income_tax: { words: ["소득세", "갑근세", "근로소득세"], exclude: ["지방"] },
+  local_income_tax: { words: ["지방소득세", "주민세", "지방"] },
+};
+function suggestion(key: Key, items: Detail["unmappedItems"]) {
+  const h = hints[key];
+  if (!h) return undefined;
+  return items.find((it) => {
+    const label = it.label.replace(/\s/g, "");
+    return (
+      it.amount !== null &&
+      it.amount >= 0 &&
+      h.words.some((w) => label.includes(w)) &&
+      !h.exclude?.some((w) => label.includes(w))
+    );
+  });
+}
 function valid(v: string | null) {
   return v === null || (/^\d+$/.test(v) && Number(v) <= 2147483647);
 }
@@ -248,6 +276,22 @@ function Editor({ d }: { d: Detail }) {
                         {f.sourceLabel && (
                           <small>명세서 원문 ‘{f.sourceLabel}’</small>
                         )}
+                        {(v === "" || v === null) &&
+                          (() => {
+                            const s = suggestion(f.key, d.unmappedItems);
+                            return (
+                              s && (
+                                <button
+                                  type="button"
+                                  className="suggest"
+                                  onClick={() => edit(f.key, String(s.amount))}
+                                >
+                                  표준 외 항목 ‘{s.label}’ {money(s.amount!)}을
+                                  여기에 넣기
+                                </button>
+                              )
+                            );
+                          })()}
                         <div className="amount">
                           <div className="amount-box">
                             <input

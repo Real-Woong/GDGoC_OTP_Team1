@@ -117,6 +117,10 @@ export function Upload() {
         required
         onChange={(e) => setPeriod(e.target.value)}
       />
+      <small>
+        명세서의 ‘귀속연월’(일한 달)을 넣어 주세요. 급여를 받은 달(지급일)과
+        다를 수 있어요. 예) 10월에 일하고 11월 10일에 받았다면 10월
+      </small>
     </label>
   );
   return (
