@@ -12,6 +12,7 @@
   4. 항목명 뒤에 처음 나오는 금액을 짝으로 묶는다
      → 1단 양식(항목|금액)과 2단 양식(항목|금액|항목|금액)이 같은 규칙으로 처리된다
      같은 행에 이미 짝지어진 금액이 설명 칸("배우자 1인 100,000원")에 또 나오면 짝짓지 않는다
+     ※·*·주)로 시작하거나 '='로 끝나는 각주 줄은 항목명으로 쓰지 않는다
   5. 짝이 없는 금액은 버리지 않고 따로 모은다
 
 나중에 두 줄짜리 항목명, 위아래 배치 양식 등이 나오면 열 탐지를 추가한다.
@@ -56,6 +57,16 @@ def is_label(text: str) -> bool:
 # 계산방법 칸의 계산식: "10,320원 ×120시간", "12시간×12,440원× 1.5". 숫자·기호·단위만 있고 항목명 단어가 없다.
 FORMULA_UNITS_RE = re.compile(r"원|시간|일|개월|월|시|분|회|배|%")
 FORMULA_LEFTOVER_RE = re.compile(r"[\d,.\s×xX*+\-=/()%]")
+
+
+# 표 밖의 각주·계산식 설명 줄: "※ 연장근로수당: 10시간 × ... = 200,955원", "* 비과세", "주) ..."
+# 회사명의 "(주)"는 각주가 아니다.
+NOTE_RE = re.compile(r"^\s*(?:※|\*|주\))")
+
+
+def is_note(text: str) -> bool:
+    """각주·설명 줄이면 True. 항목명으로 쓰지 않는다."""
+    return bool(NOTE_RE.match(text)) or text.rstrip().endswith("=")
 
 
 def is_formula(text: str) -> bool:
@@ -175,6 +186,9 @@ def pair(boxes: list[TextBox]) -> PairingResult:
                     pending = None
                 else:
                     result.unmatched_amounts.append(b)
+            elif is_note(b.text):
+                # 각주 줄의 금액은 표의 항목이 아니다(이미 표에 있는 금액을 설명할 뿐). 짝짓지 않는다
+                pending = None
             elif is_formula(b.text):
                 # 계산방법 칸("10,320원 ×120시간"): 항목명이 아니므로 건너뛰고, 앞의 항목명을 그대로 둔다
                 continue
