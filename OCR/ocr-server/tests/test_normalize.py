@@ -33,6 +33,11 @@ check("괄호: 기본급(일할)", m("기본급(일할)"), ("base_salary", "norm
 check("끝의 료: 건강보험료", m("건강보험료"), ("health_insurance", "normalized"))
 check("끝의 료: 장기요양보험료", m("장기요양보험료"), ("long_term_care", "normalized"))
 check("기호: 식대·", m("식대·"), ("meal_allowance", "normalized"))
+# 이슈 1: '료'를 떼면 '국민연금보험'(6자)이 되어 fuzzy에서 국민연금·국민건강보험이 둘 다 거리 2 → ambiguous였음
+check("끝의 료: 국민연금보험료 (샘플 김민지)", m("국민연금보험료"), ("national_pension", "normalized"))
+check("국민연금보험", m("국민연금보험"), ("national_pension", "exact"))
+check("회귀: 고용보험료", m("고용보험료"), ("employment_insurance", "normalized"))
+check("회귀: 국민건강보험료", m("국민건강보험료"), ("health_insurance", "normalized"))
 
 # ---- OCR 오타 (fuzzy) ----
 check("중식데 → 중식대", m("중식데"), ("meal_allowance", "fuzzy"))
