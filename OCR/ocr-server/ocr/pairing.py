@@ -7,9 +7,12 @@
   1. 한 박스에 "기본급 2,800,000"처럼 항목명과 금액이 붙어 있으면 둘로 쪼갠다
   2. 중심 Y 순으로 정렬하고, 현재 행의 평균 중심 Y와의 차이가
      (박스 높이 × ROW_TOLERANCE) 이내면 같은 행으로 묶는다
-  3. 행 안에서 X 순으로 정렬하고, 각 박스를 금액 / 항목명으로 나눈다
+  3. 행 안에서 X 순으로 정렬하고, 각 박스를 금액 / 계산식 / 항목명으로 나눈다
+     계산식("10,320원 ×120시간")은 항목명 후보에서 빼고 건너뛴다 → 항목|계산방법|금액 표도 처리
   4. 항목명 뒤에 처음 나오는 금액을 짝으로 묶는다
      → 1단 양식(항목|금액)과 2단 양식(항목|금액|항목|금액)이 같은 규칙으로 처리된다
+     같은 행에 이미 짝지어진 금액이 설명 칸("배우자 1인 100,000원")에 또 나오면 짝짓지 않는다
+     ※·*·주)로 시작하거나 '='로 끝나는 각주 줄은 항목명으로 쓰지 않는다
   5. 짝이 없는 금액은 버리지 않고 따로 모은다
 
 나중에 두 줄짜리 항목명, 위아래 배치 양식 등이 나오면 열 탐지를 추가한다.
@@ -49,6 +52,32 @@ def parse_amount(text: str) -> int | None:
 
 def is_label(text: str) -> bool:
     return bool(HAS_LETTER_RE.search(text)) and not MASKED_RE.match(text.strip()) and parse_amount(text) is None
+
+
+# 계산방법 칸의 계산식: "10,320원 ×120시간", "12시간×12,440원× 1.5". 숫자·기호·단위만 있고 항목명 단어가 없다.
+FORMULA_UNITS_RE = re.compile(r"원|시간|일|개월|월|시|분|회|배|%")
+FORMULA_LEFTOVER_RE = re.compile(r"[\d,.\s×xX*+\-=/()%]")
+
+
+# 표 밖의 각주·계산식 설명 줄: "※ 연장근로수당: 10시간 × ... = 200,955원", "* 비과세", "주) ..."
+# 회사명의 "(주)"는 각주가 아니다.
+NOTE_RE = re.compile(r"^\s*(?:※|\*|주\))")
+
+
+def is_note(text: str) -> bool:
+    """각주·설명 줄이면 True. 항목명으로 쓰지 않는다."""
+    return bool(NOTE_RE.match(text)) or text.rstrip().endswith("=")
+
+
+def is_formula(text: str) -> bool:
+    """숫자, 곱하기 기호, 단위(원·시간 등)로만 이루어진 계산식이면 True. 항목명 후보에서 뺀다."""
+    t = text.strip()
+    if not re.search(r"\d", t) or parse_amount(t) is not None:
+        return False
+    # 곱하기 기호나 단위가 하나는 있어야 한다. 날짜(2025-03-12)·사번처럼 숫자와 기호만 있는 값은 계산식이 아니다
+    if not (re.search(r"[×xX*]", t) or FORMULA_UNITS_RE.search(t)):
+        return False
+    return FORMULA_LEFTOVER_RE.sub("", FORMULA_UNITS_RE.sub("", t)) == ""
 
 
 # ---- 결과 형식 ---------------------------------------------------------------
@@ -139,10 +168,17 @@ def pair(boxes: list[TextBox]) -> PairingResult:
 
     for row_idx, row in enumerate(result.rows):
         pending: TextBox | None = None  # 아직 금액을 못 만난 항목명
+        paired_amounts: set[int] = set()  # 이 행에서 이미 짝지어진 금액
         for b in row:
             amount = parse_amount(b.text)
             if amount is not None:
-                if pending is not None:
+                if pending is not None and amount in paired_amounts and _looks_like_note(pending, b):
+                    # 계산방법 칸의 설명 + 같은 금액("가족수당 100,000 | 배우자 1인 100,000원"):
+                    # 2단 표의 두 번째 항목이 아니라 앞 항목의 설명이므로 짝짓지 않는다
+                    result.unmatched_amounts.append(b)
+                    pending = None
+                elif pending is not None:
+                    paired_amounts.add(amount)
                     result.pairs.append(Pair(
                         label=re.sub(r"\s+", "", pending.text), amount=amount, amount_text=b.text,
                         confidence=min(pending.score, b.score), row=row_idx,
@@ -150,6 +186,12 @@ def pair(boxes: list[TextBox]) -> PairingResult:
                     pending = None
                 else:
                     result.unmatched_amounts.append(b)
+            elif is_note(b.text):
+                # 각주 줄의 금액은 표의 항목이 아니다(이미 표에 있는 금액을 설명할 뿐). 짝짓지 않는다
+                pending = None
+            elif is_formula(b.text):
+                # 계산방법 칸("10,320원 ×120시간"): 항목명이 아니므로 건너뛰고, 앞의 항목명을 그대로 둔다
+                continue
             elif is_label(b.text):
                 # 금액 없이 다음 항목명이 오면 앞의 것은 표 제목 등으로 보고 버린다
                 pending = b
@@ -157,3 +199,9 @@ def pair(boxes: list[TextBox]) -> PairingResult:
                 # 날짜·사번·마스킹 값 등: 항목명과 금액 사이를 끊는다
                 pending = None
     return result
+
+
+def _looks_like_note(label: TextBox, amount: TextBox) -> bool:
+    """같은 금액이 한 행에 두 번 나올 때, 두 번째가 설명 칸인지 판단한다.
+    설명 칸은 '배우자 1인'처럼 숫자가 섞이거나 금액 끝에 '원'이 붙는다. 2단 표의 항목명(소득세 등)은 그렇지 않다."""
+    return bool(re.search(r"\d", label.text)) or amount.text.strip().endswith("원")

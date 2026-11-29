@@ -27,7 +27,7 @@
     },
     "national_pension": {
       "category": "deduction",
-      "synonyms": ["국민연금", "연금보험"]
+      "synonyms": ["국민연금", "연금보험", "국민연금보험"]
     },
     "health_insurance": {
       "category": "deduction",
