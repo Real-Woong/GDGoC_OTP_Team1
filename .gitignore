@@ -53,3 +53,6 @@ Thumbs.db
 *.drawio.bkp
 .$*.drawio.bkp
 .$*.drawio.dtmp
+
+# 발표 자료 (영상·PDF가 커서 저장소에 올리지 않고 각자 로컬에 둔다)
+docs/FOR_PRESENTATION/
