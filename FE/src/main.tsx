@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-query";
 import {
   RouterProvider,
-  createBrowserRouter,
+  createHashRouter,
   Link,
   Navigate,
   Route,
@@ -275,7 +275,7 @@ function Boot() {
   }
   return <App />;
 }
-const router = createBrowserRouter([{ path: "*", element: <Boot /> }]);
+const router = createHashRouter([{ path: "*", element: <Boot /> }]);
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={cache}>
     <RouterProvider router={router} />

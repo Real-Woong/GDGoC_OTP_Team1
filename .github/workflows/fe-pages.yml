@@ -1,0 +1,55 @@
+# FE를 GitHub Pages에 올린다.
+# - main에 FE 변경이 push되면 자동으로 다시 올린다 (서버 주소는 저장소 변수 API_BASE_URL).
+# - 시연 전에는 Actions 탭 > "FE Pages" > Run workflow에서 api_url에 터널 주소를 넣어 다시 올린다.
+#   명령줄: gh workflow run fe-pages.yml -f api_url=https://xxxx.trycloudflare.com
+name: FE Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["FE/**", ".github/workflows/fe-pages.yml"]
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: "BE 주소 (예: https://xxxx.trycloudflare.com). 비우면 저장소 변수 API_BASE_URL 사용"
+        required: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: FE
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: FE/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_API_BASE_URL: ${{ inputs.api_url || vars.API_BASE_URL }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: FE/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
